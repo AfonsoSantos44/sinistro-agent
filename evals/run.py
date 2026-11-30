@@ -23,7 +23,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.agent.llm import AnthropicLLM
 from app.agent.orchestrator import run_case
-from app.config import settings
+from app.config import api_key, settings
 from app.db import Base, TraceEvent
 from app.seed import seed
 from app.service import add_client_message
@@ -169,8 +169,8 @@ def main() -> None:
     ap.add_argument("--out", default=str(HERE / "results.md"))
     a = ap.parse_args()
     scenarios = [s for s in SCENARIOS if a.only in s.name] * a.repeat
-    if not os.getenv("ANTHROPIC_API_KEY"):
-        print("WARNING: ANTHROPIC_API_KEY not set - every scenario will fail safe (escalate).")
+    if not api_key():
+        print("WARNING: no API key (ANTHROPIC_API_KEY / SINISTRO_API_KEY) - every scenario will fail safe (escalate).")
     llm = AnthropicLLM()
     print(f"Running {len(scenarios)} scenario runs on {settings.model} with {a.workers} workers...")
     with ThreadPoolExecutor(max_workers=a.workers) as ex:

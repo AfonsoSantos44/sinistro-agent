@@ -16,6 +16,11 @@ def _bool(name: str, default: bool) -> bool:
     return os.getenv(name, str(default)).strip().lower() in {"1", "true", "yes", "on"}
 
 
+def api_key() -> str | None:
+    """ANTHROPIC_API_KEY, or SINISTRO_API_KEY as an alias (useful where the standard name is reserved)."""
+    return os.getenv("ANTHROPIC_API_KEY") or os.getenv("SINISTRO_API_KEY") or None
+
+
 @dataclass(frozen=True)
 class Settings:
     database_url: str = field(default_factory=lambda: os.getenv("DATABASE_URL", "sqlite:///./data/sinistro.db"))

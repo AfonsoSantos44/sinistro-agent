@@ -135,6 +135,7 @@ python -m evals.run --only injection --repeat 3
 python -m app.cli c1 "Bati num poste ontem em Braga..." --attach evals/fixtures/da_eva_rotunda.pdf
 ```
 
+The key can also be given as `SINISTRO_API_KEY` (useful in hosted environments that reserve `ANTHROPIC_API_KEY`).
 Without an API key the app still runs. Every case then fails safe to the advisor, with the reason shown.
 
 ### Mock clients

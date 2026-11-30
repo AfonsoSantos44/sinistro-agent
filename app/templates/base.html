@@ -16,7 +16,7 @@
   </nav>
   <span class="muted small">model: {{ model }}</span>
 </header>
-{% if not has_key() %}<div class="banner">ANTHROPIC_API_KEY is not set: agent runs will fail safe and escalate every case to a human.</div>{% endif %}
+{% if not has_key() %}<div class="banner">No API key set (ANTHROPIC_API_KEY or SINISTRO_API_KEY): agent runs will fail safe and escalate every case to a human.</div>{% endif %}
 <main>{% block content %}{% endblock %}</main>
 </body>
 </html>

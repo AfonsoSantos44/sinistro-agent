@@ -15,7 +15,7 @@ from typing import Any, Callable, Protocol
 
 import anthropic
 
-from app.config import FALLBACK_CAPABLE_MODELS, settings
+from app.config import FALLBACK_CAPABLE_MODELS, api_key, settings
 
 # Callback signature used for tracing: (kind, name, input, output, error, latency_ms, usage)
 TraceFn = Callable[..., None]
@@ -93,7 +93,7 @@ class AnthropicLLM:
     def __init__(self, model: str | None = None, client: anthropic.Anthropic | None = None):
         self.model = model or settings.model
         # max_retries=0: retries are ours (logged per attempt), not hidden inside the SDK.
-        self.client = client or anthropic.Anthropic(max_retries=0, timeout=180.0)
+        self.client = client or anthropic.Anthropic(api_key=api_key(), max_retries=0, timeout=180.0)
         self.use_fallback = settings.refusal_fallback and self.model in FALLBACK_CAPABLE_MODELS
 
     def create(self, *, system: str, messages: list[dict], tools: list[dict] | None = None,

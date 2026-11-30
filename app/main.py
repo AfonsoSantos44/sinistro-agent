@@ -12,7 +12,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from app.agent.orchestrator import run_case
-from app.config import settings
+from app.config import api_key, settings
 from app.db import Attachment, Case, Client, Message, SessionLocal, TraceEvent, init_db
 from app.seed import seed
 from app.service import IntakeError, add_client_message, open_cases
@@ -36,7 +36,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Sinistro Agent", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=os.path.join(BASE, "static")), name="static")
 templates = Jinja2Templates(directory=os.path.join(BASE, "templates"))
-templates.env.globals["has_key"] = lambda: bool(os.getenv("ANTHROPIC_API_KEY"))
+templates.env.globals["has_key"] = lambda: bool(api_key())
 templates.env.globals["model"] = settings.model
 
 
@@ -77,7 +77,7 @@ def index():
 
 @app.get("/health")
 def health():
-    return {"ok": True, "model": settings.model, "api_key": bool(os.getenv("ANTHROPIC_API_KEY"))}
+    return {"ok": True, "model": settings.model, "api_key": bool(api_key())}
 
 
 @app.get("/inbox", response_class=HTMLResponse)
