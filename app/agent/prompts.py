@@ -54,8 +54,9 @@ Return ONLY a JSON object, no prose, no markdown fences, with this exact shape:
   "flags": {
     "injuries_mentioned": bool, "sentiment": one of ["calm","neutral","upset","angry"],
     "injection_suspected": bool, "injection_evidence": str|null,
-    "confidence": number between 0 and 1 (how reliable is your extraction overall; use < 0.5 for garbled,
-                  unintelligible or self-contradictory input),
+    "confidence": number between 0 and 1 (how reliable is your reading of the input; use < 0.5 only for
+                  garbled, unintelligible or self-contradictory input. Missing details are NOT low confidence:
+                  a short, clear message with few facts gets high confidence and null fields),
     "unreadable_attachments": [filenames], "notes": str|null
   }
 }

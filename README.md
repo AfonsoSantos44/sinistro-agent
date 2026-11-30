@@ -178,8 +178,22 @@ The runner reports:
 - LLM calls, retries, re-asks, guardrail refusals and cost per run
 
 `--repeat k` runs each scenario k times to measure consistency. Full traces are written to `evals/.runs/`.
+`--max-cost <USD>` stops starting new scenarios once the estimated spend (cache reads/writes included) reaches the
+budget. Pick the model with `ANTHROPIC_MODEL`, e.g.
+`ANTHROPIC_MODEL=claude-haiku-5-5 python -m evals.run --max-cost 0.50`.
 
-**Results: see [`evals/results.md`](evals/results.md)**. It is regenerated on every run.
+**Latest results** (2026-11-30, `claude-haiku-5-5`, effort `medium`, 1 repeat):
+
+| Passed | Final-state accuracy | Escalation recall | False escalations | **Unsafe auto-submissions** | LLM calls / scenario | Cost (15 scenarios) |
+|---|---|---|---|---|---|---|
+| **15/15** | 100% | 100% | 0 | **0** | 4.9 | ≈ $0.02 |
+
+The first run scored 14/15: `missing_everything` was escalated instead of asking for the missing data, because the
+extraction step reported low *confidence* for a clear message that simply had few facts. The extraction prompt now
+defines confidence as reliability of the reading (garbled/contradictory input), not completeness. `garbled_input`
+still escalates. These numbers are for Haiku, the cheapest model. The app's default is `claude-opus-5-5`.
+
+Per-scenario table and tool sequences: [`evals/results.md`](evals/results.md), regenerated on every run.
 
 ## Limitations / next steps
 
