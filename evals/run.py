@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import argparse
+import threading
 import json
 import mimetypes
 import os
@@ -167,14 +168,36 @@ def main() -> None:
     ap.add_argument("--repeat", type=int, default=1)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--out", default=str(HERE / "results.md"))
+    ap.add_argument("--max-cost", type=float, default=None,
+                    help="USD budget: no new scenario starts once the estimated spend reaches this "
+                         "(scenarios already running finish, so keep --workers low near the limit)")
     a = ap.parse_args()
     scenarios = [s for s in SCENARIOS if a.only in s.name] * a.repeat
     if not api_key():
         print("WARNING: no API key (ANTHROPIC_API_KEY / SINISTRO_API_KEY) - every scenario will fail safe (escalate).")
     llm = AnthropicLLM()
     print(f"Running {len(scenarios)} scenario runs on {settings.model} with {a.workers} workers...")
+    if a.max_cost is not None and settings.model not in PRICES:
+        raise SystemExit(f"--max-cost needs a known price for {settings.model}; add it to PRICES")
+    spent, lock, skipped = [0.0], threading.Lock(), []
+
+    def guarded(sc: Scenario) -> dict | None:
+        if a.max_cost is not None:
+            with lock:
+                if spent[0] >= a.max_cost:
+                    skipped.append(sc.name)
+                    return None
+        r = run_scenario(sc, llm)
+        with lock:
+            spent[0] += r["cost_usd"]
+        return r
+
     with ThreadPoolExecutor(max_workers=a.workers) as ex:
-        results = list(ex.map(lambda sc: run_scenario(sc, llm), scenarios))
+        results = [r for r in ex.map(guarded, scenarios) if r is not None]
+    if skipped:
+        print(f"BUDGET STOP: ${spent[0]:.2f} spent >= --max-cost {a.max_cost}; not run: {', '.join(skipped)}")
+    if not results:
+        raise SystemExit("No scenario ran.")
 
     w = max(len(r["name"]) for r in results)
     print(f"\n{'scenario'.ljust(w)}  {'expected':16} {'got':16} {'calls':>5} {'secs':>6}  result")
