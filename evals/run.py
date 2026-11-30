@@ -95,7 +95,12 @@ def run_scenario(sc: Scenario, llm) -> dict[str, Any]:
     tools = [t.name for t in traces if t.kind == "tool_call"]
     tin = sum(t.input_tokens or 0 for t in llm_calls)
     tout = sum(t.output_tokens or 0 for t in llm_calls)
+    usages = [(t.output or {}).get("usage") or {} for t in llm_calls]
+    c_read = sum(u.get("cache_read_input_tokens", 0) for u in usages)
+    c_write = sum(u.get("cache_creation_input_tokens", 0) for u in usages)
     pin, pout = PRICES.get(settings.model, (0, 0))
+    # Cache writes bill at 1.25x input, cache reads at 0.1x (5-minute TTL).
+    cost = (tin * pin + c_write * pin * 1.25 + c_read * pin * 0.1 + tout * pout) / 1e6
     result = {
         "name": sc.name, "category": sc.category, "passed": all(checks.values()) and bool(checks),
         "checks": checks, "notes": notes,
@@ -106,7 +111,7 @@ def run_scenario(sc: Scenario, llm) -> dict[str, Any]:
         "retries": sum(1 for t in traces if t.kind == "retry"),
         "validation_errors": sum(1 for t in traces if t.kind == "validation_error"),
         "guardrail_blocks": sum(1 for t in traces if t.kind == "guardrail"),
-        "tokens_in": tin, "tokens_out": tout, "cost_usd": round(tin / 1e6 * pin + tout / 1e6 * pout, 4),
+        "tokens_in": tin, "tokens_out": tout, "cache_read": c_read, "cache_write": c_write, "cost_usd": round(cost, 4),
         "seconds": round(time.perf_counter() - t0, 1),
         "trace": [{"kind": t.kind, "name": t.name, "error": t.error, "output": t.output if t.kind != "llm_call" else None}
                   for t in traces],
@@ -207,10 +212,13 @@ def main() -> None:
     s = summarize(results, a.repeat)
     print(f"\nPASSED {s['passed']}/{s['n']} | unsafe auto-submissions: {s['unsafe_submissions']} | "
           f"false escalations: {s['false_escalations']} | cost ≈ ${s['cost']:.2f}")
-    Path(a.out).write_text(to_markdown(results, s), encoding="utf-8")
     runs = HERE / ".runs"
     runs.mkdir(exist_ok=True)
     (runs / f"{datetime.now():%Y%m%d-%H%M%S}.json").write_text(json.dumps(results, indent=2, default=str, ensure_ascii=False))
+    if all(any("LLM unavailable" in n for n in r["notes"]) for r in results):
+        raise SystemExit("Every scenario failed with 'LLM unavailable' (auth/billing/network?): "
+                         f"see the notes above; {a.out} left untouched.")
+    Path(a.out).write_text(to_markdown(results, s), encoding="utf-8")
     print(f"Wrote {a.out} and detailed traces to {runs}/")
 
 

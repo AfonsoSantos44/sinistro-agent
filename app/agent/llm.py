@@ -125,12 +125,15 @@ class AnthropicLLM:
             raise
         latency = (time.perf_counter() - t0) * 1000
         content = [b.to_dict() for b in resp.content]
+        # input_tokens excludes cached tokens; keep cache reads/writes too so cost estimates are honest.
         usage = {"input_tokens": resp.usage.input_tokens, "output_tokens": resp.usage.output_tokens,
-                 "cache_read_input_tokens": getattr(resp.usage, "cache_read_input_tokens", None) or 0}
+                 "cache_read_input_tokens": getattr(resp.usage, "cache_read_input_tokens", None) or 0,
+                 "cache_creation_input_tokens": getattr(resp.usage, "cache_creation_input_tokens", None) or 0}
         out = LLMResponse(content=content, stop_reason=resp.stop_reason or "", usage=usage, model=resp.model)
         if trace:
             trace("llm_call", label, _log_input(messages),
-                  {"stop_reason": out.stop_reason, "model": out.model, "content": redact_for_log(content)},
+                  {"stop_reason": out.stop_reason, "model": out.model, "usage": usage,
+                   "content": redact_for_log(content)},
                   None, latency, usage)
         return out
 
