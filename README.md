@@ -7,6 +7,15 @@ case is clean, and hands over to the human advisor (*mediador*) with an explicit
 
 > FRANK hackathon, Software Engineer challenge. All insurers, clients, plates and documents are fictional.
 
+| | |
+|---|---|
+| **Live demo** | https://sinistro-agent-production.up.railway.app (start at `/inbox`, then `/advisor`) |
+| **Demo video** (2 min) | https://youtu.be/xdFcSuPyQqY |
+| **Evals** | 15/15 scenarios, **0 unsafe auto-submissions** ([details](#evals)) |
+
+The live deployment runs `claude-opus-5-5` (the default). The eval numbers below were measured on `claude-haiku-5-5`,
+the cheapest model, which the same code passes 15/15. Choose the model with `ANTHROPIC_MODEL`.
+
 ## The problem
 
 Small Portuguese brokerages receive claims as messy messages: "bati ontem no parque, o que faço?", a blurry photo of
