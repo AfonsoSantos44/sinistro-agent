@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Trace #{{ case.id }}{% endblock %}
+{% block content %}
+<h1>Trace · case #{{ case.id }} <a class="small" href="/cases/{{ case.id }}">← back to case</a></h1>
+{% for run_id, events in runs.items() %}
+<div class="card">
+  <h3>Run {{ run_id }} <span class="small muted">{{ events[0].created_at.strftime('%d/%m %H:%M:%S') }}</span></h3>
+  <table class="trace">
+  <thead><tr><th>step</th><th>kind</th><th>name</th><th>latency</th><th>tokens in/out</th><th>details</th></tr></thead>
+  {% for e in events %}
+  <tr class="k-{{ e.kind }}{% if e.error %} has-error{% endif %}">
+    <td>{{ e.step }}</td><td><span class="kind">{{ e.kind }}</span></td><td>{{ e.name }}</td>
+    <td>{% if e.latency_ms is not none %}{{ '%.0f'|format(e.latency_ms) }} ms{% endif %}</td>
+    <td>{% if e.input_tokens is not none %}{{ e.input_tokens }}/{{ e.output_tokens }}{% endif %}</td>
+    <td>{% if e.error %}<div class="err">{{ e.error[:400] }}</div>{% endif %}
+      {% if e.input is not none %}<details><summary>input</summary><pre>{{ e.input|tojson(indent=2) }}</pre></details>{% endif %}
+      {% if e.output is not none %}<details><summary>output</summary><pre>{{ e.output|tojson(indent=2) }}</pre></details>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </table>
+</div>
+{% else %}<p class="muted">No runs yet.</p>{% endfor %}
+{% endblock %}

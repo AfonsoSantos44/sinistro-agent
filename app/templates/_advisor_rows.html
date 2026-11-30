@@ -1,0 +1,13 @@
+{% for c in cases %}
+<tr onclick="location='/cases/{{ c.id }}'" class="row">
+  <td>{{ c.id }}</td>
+  <td>{{ c.client.name }}</td>
+  <td>{% set s = c.state %}{% include "_badge.html" %}{% if c.busy %} <span class="spin">⟳ running</span>{% endif %}</td>
+  <td class="small">{{ (c.fields or {}).get('incident_type') or '—' }}<br>{{ (c.fields or {}).get('incident_date') or '' }}</td>
+  <td class="small">{{ c.policy_number or '—' }}<br>{{ (c.coverage or {}).get('status') or '' }}</td>
+  <td>{% for r in (c.escalation or {}).get('reasons', []) %}<span class="tag">{{ r }}</span>{% endfor %}</td>
+  <td class="small">{{ c.updated_at.strftime('%d/%m %H:%M') }}</td>
+</tr>
+{% else %}
+<tr><td colspan="7" class="muted">No cases yet. Send one from the <a href="/inbox">client inbox</a>.</td></tr>
+{% endfor %}

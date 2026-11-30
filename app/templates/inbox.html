@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Client inbox <span class="muted small">simulate a WhatsApp / e-mail from a client</span></h1>
+{% if error %}<div class="error">{{ error }}</div>{% endif %}
+<div class="grid2">
+<form class="card" method="post" action="/inbox" enctype="multipart/form-data">
+  <label>Client
+    <select name="client_id" onchange="location='/inbox?client='+this.value">
+      {% for c in clients %}<option value="{{ c.id }}" {% if c.id == current.id %}selected{% endif %}>{{ c.name }} ({{ c.policies[0].policy_number }} · {{ c.policies[0].vehicle_plate }})</option>{% endfor %}
+    </select>
+  </label>
+  <label>Case
+    <select name="case_choice">
+      <option value="auto">Auto: continue latest open case, else new</option>
+      <option value="new">Open a new case</option>
+      {% for oc in open_cases %}<option value="{{ oc.id }}">Continue case #{{ oc.id }} ({{ oc.state }})</option>{% endfor %}
+    </select>
+  </label>
+  <label>Message (Portuguese)
+    <textarea name="text" rows="7" placeholder="Boa tarde, ontem bati com o carro..."></textarea>
+  </label>
+  <label>Attachments (photos, Declaração Amigável as PDF/image; max 5 MB each)
+    <input type="file" name="files" multiple accept="image/*,application/pdf">
+  </label>
+  <button type="submit">Send message</button>
+</form>
+<div class="card">
+  <h3>{{ current.name }}</h3>
+  {% for p in current.policies %}
+  <p><b>{{ p.policy_number }}</b> · {{ p.insurer.name }}<br>{{ p.vehicle_model }} · {{ p.vehicle_plate }}<br>
+  {{ p.start_date }} → {{ p.end_date }} · status <b>{{ p.status }}</b><br>
+  <span class="small">coverages: {{ p.coverages.keys()|join(', ') }}</span></p>
+  {% endfor %}
+  <h4>Recent cases</h4>
+  <ul>{% for c in recent %}<li><a href="/cases/{{ c.id }}">#{{ c.id }}</a> {% set s = c.state %}{% include "_badge.html" %}</li>{% else %}<li class="muted">none</li>{% endfor %}</ul>
+  <details><summary>Sample messages</summary>
+  <p class="small">“Boa tarde. Ontem, dia 24, ao estacionar no parque do Continente em Braga bati num pilar. O para-choques traseiro ficou amolgado e a luz partida. Matrícula AB-12-CD. Orçamento da oficina: 850€.”</p>
+  <p class="small">“Tive um acidente hoje de manhã, o outro condutor não parou no stop.”</p>
+  </details>
+</div>
+</div>
+{% endblock %}

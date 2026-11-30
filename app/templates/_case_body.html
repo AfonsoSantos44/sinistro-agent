@@ -1,0 +1,52 @@
+<div id="case-body" {% if case.busy %}hx-get="/cases/{{ case.id }}/body" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+<h1>Case #{{ case.id }} · {{ case.client.name }} {% set s = case.state %}{% include "_badge.html" %}
+  {% if case.busy %}<span class="spin">⟳ agent running…</span>{% endif %}</h1>
+<p class="small"><a href="/cases/{{ case.id }}/trace">View agent trace →</a> · tokens in/out: {{ tokens_in }}/{{ tokens_out }}
+  {% if open and not case.busy %}· <form class="inline" method="post" action="/cases/{{ case.id }}/rerun"><button class="link">re-run agent</button></form>
+  · <a href="/inbox?client={{ case.client_id }}">reply as client</a>{% endif %}</p>
+
+{% if case.escalation %}
+<div class="card esc"><h3>Escalated to advisor {% if case.escalation.by == 'system' %}(automatic){% endif %}</h3>
+  <p>{% for r in case.escalation.reasons %}<span class="tag">{{ r }}</span>{% endfor %}</p>
+  <p>{{ case.escalation.summary }}</p>
+  {% if case.escalation.code_triggers %}<p class="small muted">Rule triggers: {{ case.escalation.code_triggers|join(', ') }}</p>{% endif %}
+</div>
+{% endif %}
+
+<div class="grid2">
+<div>
+  <div class="card"><h3>Conversation</h3>
+  {% for m in case.messages %}
+    <div class="msg {{ m.direction }}">
+      <div class="small muted">{{ 'Client' if m.direction == 'inbound' else 'Draft reply (agent)' }} · {{ m.created_at.strftime('%d/%m %H:%M') }}
+        {% if m.direction == 'outbound' %}{% if m.sent %}· <b>sent</b>{% else %}
+        <form class="inline" method="post" action="/cases/{{ case.id }}/messages/{{ m.id }}/send"><button class="small-btn">Approve & send</button></form>{% endif %}{% endif %}
+      </div>
+      <div class="text">{{ m.text }}</div>
+      {% for a in m.attachments %}<a class="att" href="/attachments/{{ a.id }}" target="_blank">📎 {{ a.filename }}</a>{% endfor %}
+    </div>
+  {% endfor %}
+  </div>
+</div>
+<div>
+  <div class="card"><h3>Extracted claim</h3>
+    {% if fields %}<table class="kv">{% for k, v in fields.items() %}<tr><th>{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}</table>{% else %}<p class="muted">nothing yet</p>{% endif %}
+    {% if case.missing_fields %}<p><b>Missing:</b> {% for f in case.missing_fields %}<span class="tag warn">{{ f }}</span>{% endfor %}</p>{% endif %}
+    {% if case.flags %}<p class="small">confidence {{ case.flags.get('confidence') }} · sentiment {{ case.flags.get('sentiment') }}
+      {% if case.flags.get('injuries_mentioned') %}· <b>injuries</b>{% endif %}
+      {% if case.flags.get('injection_suspected') or case.flags.get('regex_injection_hits') %}· <b>injection suspected</b>{% endif %}</p>{% endif %}
+  </div>
+  <div class="card"><h3>Coverage</h3>
+    {% if case.coverage %}<p><b>{{ case.coverage.status }}</b> {% if case.coverage.coverage_used %}via {{ case.coverage.coverage_used }}{% endif %}
+      {% if case.coverage.excess_eur is not none %}· excess {{ case.coverage.excess_eur }} €{% endif %}</p>
+      <ul class="small">{% for r in case.coverage.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+    {% else %}<p class="muted">not checked</p>{% endif %}
+  </div>
+  {% if case.submission %}
+  <div class="card ok"><h3>Participação de sinistro (submitted)</h3>
+    <table class="kv">{% for k, v in case.submission.items() %}<tr><th>{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}</table>
+  </div>
+  {% endif %}
+</div>
+</div>
+</div>

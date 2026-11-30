@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Advisor dashboard</h1>
+<div class="filters">
+  <a href="/advisor" class="{% if not state %}active{% endif %}">all</a>
+  {% for s, n in counts.items() %}<a href="/advisor?state={{ s }}" class="{% if state == s %}active{% endif %}">{{ s.replace('_',' ') }} ({{ n }})</a>{% endfor %}
+</div>
+<table class="cases">
+<thead><tr><th>#</th><th>Client</th><th>State</th><th>Incident</th><th>Policy / coverage</th><th>Escalation reasons</th><th>Updated</th></tr></thead>
+<tbody hx-get="/advisor/rows{% if state %}?state={{ state }}{% endif %}" hx-trigger="every 3s" hx-swap="innerHTML">
+{% include "_advisor_rows.html" %}
+</tbody>
+</table>
+{% endblock %}

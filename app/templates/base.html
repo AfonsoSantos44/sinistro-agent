@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Sinistro Agent{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/advisor">Sinistro Agent</a>
+  <nav>
+    <a href="/inbox">Client inbox</a>
+    <a href="/advisor">Advisor dashboard</a>
+    <a href="/docs">API</a>
+  </nav>
+  <span class="muted small">model: {{ model }}</span>
+</header>
+{% if not has_key() %}<div class="banner">ANTHROPIC_API_KEY is not set: agent runs will fail safe and escalate every case to a human.</div>{% endif %}
+<main>{% block content %}{% endblock %}</main>
+</body>
+</html>
